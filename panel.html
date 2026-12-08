@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>中英 Translate</title>
+  <link rel="stylesheet" href="panel.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">中 <span class="arrow">⇄</span> EN</div>
+    <div class="status" id="status"></div>
+  </header>
+
+  <section class="card" id="zhCard">
+    <div class="card-head">
+      <span class="label">中文 <small>简体</small></span>
+      <button class="pill" id="imeToggle" title="Built-in pinyin keyboard (press Shift to toggle)">拼</button>
+    </div>
+    <textarea id="zh" lang="zh-CN" placeholder="输入拼音… (type pinyin, Space picks)" spellcheck="false"></textarea>
+    <div class="ime" id="ime" hidden>
+      <div class="ime-buf" id="imeBuf"></div>
+      <div class="ime-cands" id="imeCands"></div>
+    </div>
+    <div class="pinyin" id="pinyin"></div>
+    <div class="card-foot">
+      <button class="icon" data-act="speak" data-for="zh" title="Listen">🔊</button>
+      <button class="icon" data-act="copy" data-for="zh" title="Copy">⧉</button>
+      <button class="icon" data-act="clear" data-for="zh" title="Clear">✕</button>
+    </div>
+  </section>
+
+  <section class="card" id="enCard">
+    <div class="card-head"><span class="label">English</span></div>
+    <textarea id="en" lang="en" placeholder="Type English…" spellcheck="true"></textarea>
+    <div class="card-foot">
+      <button class="icon" data-act="speak" data-for="en" title="Listen">🔊</button>
+      <button class="icon" data-act="copy" data-for="en" title="Copy">⧉</button>
+      <button class="icon" data-act="clear" data-for="en" title="Clear">✕</button>
+    </div>
+  </section>
+
+  <footer class="hint">
+    Chinese box: type pinyin → <kbd>Space</kbd> or <kbd>1</kbd>–<kbd>9</kbd> to pick ·
+    <kbd>-</kbd>/<kbd>=</kbd> page · <kbd>Enter</kbd> keeps letters · <kbd>Shift</kbd> toggles 拼/英
+  </footer>
+
+  <script src="panel.js"></script>
+</body>
+</html>
