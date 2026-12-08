@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a8ddff"/><stop offset="1" stop-color="#5aa6f2"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#36405a"/><stop offset="1" stop-color="#232a3b"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/><g transform="translate(-14 -10) scale(1.2)">
+  <!-- feet -->
+  <ellipse cx="51" cy="114" rx="10" ry="5" fill="#ffa62b"/>
+  <ellipse cx="75" cy="114" rx="10" ry="5" fill="#ffa62b"/>
+  <!-- flippers -->
+  <ellipse cx="30" cy="82" rx="8" ry="19" transform="rotate(22 30 82)" fill="#232a3b"/>
+  <ellipse cx="96" cy="82" rx="8" ry="19" transform="rotate(-22 96 82)" fill="#232a3b"/>
+  <!-- body -->
+  <ellipse cx="63" cy="76" rx="35" ry="40" fill="url(#body)"/>
+  <!-- face + belly -->
+  <circle cx="51" cy="62" r="14" fill="#fff"/>
+  <circle cx="75" cy="62" r="14" fill="#fff"/>
+  <ellipse cx="63" cy="88" rx="25" ry="25" fill="#fff"/>
+  <!-- cheeks -->
+  <ellipse cx="43" cy="73" rx="5.5" ry="3.5" fill="#ff8fab" opacity=".75"/>
+  <ellipse cx="83" cy="73" rx="5.5" ry="3.5" fill="#ff8fab" opacity=".75"/>
+  <!-- eyes -->
+  <circle cx="52" cy="62" r="5" fill="#1d2433"/>
+  <circle cx="74" cy="62" r="5" fill="#1d2433"/>
+  <circle cx="53.8" cy="60.2" r="1.8" fill="#fff"/>
+  <circle cx="75.8" cy="60.2" r="1.8" fill="#fff"/>
+  <!-- beak -->
+  <path d="M57 69q6-3 12 0q-6 7-12 0z" fill="#ffa62b"/>
+</g></svg>
