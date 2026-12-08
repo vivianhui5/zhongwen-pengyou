@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#a8ddff"/><stop offset="1" stop-color="#5aa6f2"/>
+      <stop offset="0" stop-color="#ffd3e4"/><stop offset="1" stop-color="#ff8fbb"/>
     </linearGradient>
     <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#36405a"/><stop offset="1" stop-color="#232a3b"/>
@@ -15,7 +15,7 @@
   <!-- speech bubble -->
   <g>
     <path d="M90 9h26a8 8 0 0 1 8 8v14a8 8 0 0 1-8 8h-14l-8 7 1-7h-5a8 8 0 0 1-8-8V17a8 8 0 0 1 8-8z" fill="#fff"/>
-    <text x="103" y="31" font-family="PingFang SC, Hiragino Sans GB, sans-serif" font-weight="700" font-size="19" text-anchor="middle" fill="#2f7be6">中</text>
+    <text x="103" y="31" font-family="PingFang SC, Hiragino Sans GB, sans-serif" font-weight="700" font-size="19" text-anchor="middle" fill="#e5508a">中</text>
   </g>
   <!-- feet -->
   <ellipse cx="51" cy="114" rx="10" ry="5" fill="#ffa62b"/>

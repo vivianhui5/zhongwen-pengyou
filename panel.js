@@ -55,7 +55,10 @@ async function runTranslate() {
   const from = source;
   const srcBox = from === "zh" ? zh : en;
   const dstBox = from === "zh" ? en : zh;
-  const text = srcBox.value;
+  let text = srcBox.value;
+  if (srcBox === zh && ime.compStart != null) {
+    text = text.slice(0, ime.compStart) + text.slice(ime.compStart + ime.shown);
+  }
   const seq = ++tSeq;
   if (!text.trim()) {
     dstBox.value = "";
@@ -154,8 +157,36 @@ const ime = {
   cache: new Map(),
   quoteOpen: false,
   squoteOpen: false,
+  typed: 0,    // letters typed so far (buf = letters typed[consumed .. typed))
+  consumed: 0, // letters already turned into characters (or discarded)
+  chain: Promise.resolve(), // picks run in order, even while choices are loading
+  compStart: null, // where the pinyin letters start inside the textarea
+  shown: 0,        // how many letters are currently shown there
+
+  // Show the current pinyin letters inline in the 中文 box (no input event,
+  // so the half-typed letters are never translated).
+  syncComp() {
+    if (this.compStart == null) {
+      if (!this.buf) return;
+      this.compStart = zh.selectionStart;
+      this.shown = zh.selectionEnd - zh.selectionStart; // typing over a selection replaces it
+    }
+    zh.setRangeText(this.buf, this.compStart, this.compStart + this.shown, "end");
+    this.shown = this.buf.length;
+    if (!this.buf) this.compStart = null;
+  },
+
+  // Esc: remove the letters entirely.
+  cancel() {
+    this.buf = "";
+    this.syncComp();
+    this.reset();
+  },
 
   reset() {
+    this.consumed = this.typed;
+    this.compStart = null;
+    this.shown = 0;
     this.buf = "";
     this.page = 0;
     this.sel = 0;
@@ -203,26 +234,44 @@ const ime = {
     } catch {}
   },
 
-  async pick(index) {
-    const buf = this.buf;
-    if (!buf) return;
-    let cands = this.candsFor === buf ? this.cands : null;
+  // Remember how much had been typed when the key was pressed, so a fast
+  // typist's later letters aren't swallowed into this pick.
+  pick(index) {
+    const upto = this.typed;
+    this.chain = this.chain.then(() => this._pick(index, upto)).catch(() => {});
+    return this.chain;
+  },
+
+  async _pick(index, upto) {
+    const want = this.buf.slice(0, upto - this.consumed);
+    if (!want) return;
+    let cands = this.candsFor === want ? this.cands : null;
     if (!cands) {
-      try { cands = await this.fetchCands(buf); } catch { return; }
-      if (buf !== this.buf) return;
+      try { cands = await this.fetchCands(want); } catch { return; }
+      if (this.buf.slice(0, upto - this.consumed) !== want) return; // erased meanwhile
     }
     const c = cands[index];
-    if (!c) return;
+    if (!c || this.compStart == null) return;
+    // Swap the matched letters for the chosen characters; the rest stay inline.
+    zh.focus();
+    zh.setSelectionRange(this.compStart, this.compStart + c.len);
     insertAtCaret(zh, c.text);
-    this.buf = buf.slice(c.len); // partial match: keep the rest composing
+    this.buf = this.buf.slice(c.len);
+    this.consumed += c.len;
+    this.compStart += c.text.length;
+    this.shown = this.buf.length;
+    if (!this.buf) this.compStart = null;
+    else zh.setSelectionRange(this.compStart + this.shown, this.compStart + this.shown);
     this.cands = [];
     this.candsFor = null;
     this.update();
   },
 
+  // Keep the typed letters as they are.
   commitRaw() {
-    if (this.buf) insertAtCaret(zh, this.buf);
+    const had = !!this.buf;
     this.reset();
+    if (had) zh.dispatchEvent(new Event("input", { bubbles: true }));
   },
 
   setOn(on) {
@@ -242,11 +291,10 @@ const ime = {
 function render() {
   const box = $("ime");
   box.hidden = !ime.buf;
-  if (!ime.buf) return;
-  $("imeBuf").textContent = ime.buf;
+  if (!ime.buf) { $("imeCands").textContent = ""; return; }
+  if (ime.candsFor !== ime.buf) return; // keep the old row until new choices arrive
   const list = $("imeCands");
   list.textContent = "";
-  if (ime.candsFor !== ime.buf) return;
   const start = ime.page * PAGE;
   ime.cands.slice(start, start + PAGE).forEach((c, i) => {
     const b = document.createElement("button");
@@ -285,12 +333,16 @@ zh.addEventListener("keydown", (e) => {
   if (/^[a-z]$/.test(k) || (/^[A-Z]$/.test(k) && ime.buf)) {
     e.preventDefault();
     ime.buf += k.toLowerCase();
+    ime.typed++;
+    ime.syncComp();
     ime.update();
     return;
   }
   if (k === "'" && ime.buf) { // syllable separator, e.g. xi'an
     e.preventDefault();
     ime.buf += "'";
+    ime.typed++;
+    ime.syncComp();
     ime.update();
     return;
   }
@@ -319,8 +371,14 @@ zh.addEventListener("keydown", (e) => {
     if (n < PAGE) ime.pick(ime.page * PAGE + n);
   }
   else if (k === "Enter") { e.preventDefault(); ime.commitRaw(); }
-  else if (k === "Escape") { e.preventDefault(); ime.reset(); }
-  else if (k === "Backspace") { e.preventDefault(); ime.buf = ime.buf.slice(0, -1); ime.update(); }
+  else if (k === "Escape") { e.preventDefault(); ime.cancel(); }
+  else if (k === "Backspace") {
+    e.preventDefault();
+    ime.buf = ime.buf.slice(0, -1);
+    ime.typed--;
+    ime.syncComp();
+    ime.update();
+  }
   // ← → move the highlight within the current page; ↑ ↓ (and - =) change page.
   else if (k === "ArrowRight" || k === "ArrowLeft") {
     e.preventDefault();
@@ -350,6 +408,7 @@ zh.addEventListener("keyup", (e) => {
   shiftAlone = false;
 });
 zh.addEventListener("blur", () => ime.buf && ime.commitRaw());
+zh.addEventListener("mousedown", () => ime.buf && ime.commitRaw()); // clicking elsewhere ends typing
 $("imeToggle").addEventListener("click", () => { ime.setOn(!ime.on); zh.focus(); });
 
 /* ------------------------------------------ text sent from the right-click menu */
