@@ -263,7 +263,7 @@ function render() {
   if (pages > 1) {
     const m = document.createElement("span");
     m.className = "more";
-    m.textContent = `${ime.page + 1}/${pages}  ←→`;
+    m.textContent = `${ime.page + 1}/${pages}  ↑↓`;
     list.append(m);
   }
 }
@@ -321,16 +321,21 @@ zh.addEventListener("keydown", (e) => {
   else if (k === "Enter") { e.preventDefault(); ime.commitRaw(); }
   else if (k === "Escape") { e.preventDefault(); ime.reset(); }
   else if (k === "Backspace") { e.preventDefault(); ime.buf = ime.buf.slice(0, -1); ime.update(); }
-  // ← → move one suggestion at a time; ↑ ↓ and - = jump a page.
-  else if (k === "ArrowRight") { e.preventDefault(); select(ime.sel + 1); }
-  else if (k === "ArrowLeft") { e.preventDefault(); select(ime.sel - 1); }
+  // ← → move the highlight within the current page; ↑ ↓ (and - =) change page.
+  else if (k === "ArrowRight" || k === "ArrowLeft") {
+    e.preventDefault();
+    const first = ime.page * PAGE;
+    const last = Math.min(first + PAGE, ime.cands.length) - 1;
+    const next = ime.sel + (k === "ArrowRight" ? 1 : -1);
+    if (next >= first && next <= last) select(next);
+  }
   else if (k === "=" || k === "PageDown" || k === "ArrowDown") {
     e.preventDefault();
-    if (ime.page < pages - 1) select((ime.page + 1) * PAGE);
+    if (ime.page < pages - 1) select((ime.page + 1) * PAGE + (ime.sel % PAGE));
   }
   else if (k === "-" || k === "PageUp" || k === "ArrowUp") {
     e.preventDefault();
-    if (ime.page > 0) select((ime.page - 1) * PAGE);
+    if (ime.page > 0) select((ime.page - 1) * PAGE + (ime.sel % PAGE));
   }
   else if (PUNCT[k] || k === "Tab") {
     // Punctuation while composing: commit the top candidate, then the punctuation.
