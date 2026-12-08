@@ -287,7 +287,7 @@ const ime = {
     t.title = on
       ? "Pinyin keyboard ON — Shift to switch to English letters"
       : "Pinyin keyboard OFF — Shift to switch back to 拼音";
-    zh.placeholder = on ? "输入拼音… (type pinyin, Space picks)" : "Type / paste Chinese…";
+    zh.placeholder = on ? "Type pinyin…" : "Type / paste Chinese…";
     if (hasChrome) chrome.storage.local.set({ imeOn: on });
   },
 };
