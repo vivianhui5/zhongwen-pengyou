@@ -52,12 +52,18 @@ async function chromeTranslate(text, sl, tl) {
   builtIn[key] ??= (async () => {
     const a = await Translator.availability({ sourceLanguage: s, targetLanguage: t });
     if (a === "unavailable") throw new Error("no-builtin");
+    // Chrome keeps the language pack for the whole browser after the first
+    // download. Only show progress when it is genuinely being downloaded.
+    const downloading = a === "downloadable" || a === "downloading";
     return Translator.create({
       sourceLanguage: s,
       targetLanguage: t,
       monitor(m) {
+        if (!downloading) return;
         m.addEventListener("downloadprogress", (e) =>
-          setStatus(`Downloading offline translator… ${Math.round(e.loaded * 100)}%`, false, 0));
+          e.loaded >= 1
+            ? setStatus("Offline translator ready")
+            : setStatus(`Downloading offline translator (one time)… ${Math.round(e.loaded * 100)}%`, false, 0));
       },
     });
   })().catch((e) => { delete builtIn[key]; throw e; });
@@ -84,6 +90,7 @@ async function perLine(text, tag, fn) {
 // Google first (it also gives pinyin). If Google refuses — e.g. it is limiting
 // requests from your connection — use Chrome's translator for the next 10 minutes.
 let googleBlockedUntil = 0;
+let offlineNoted = false;
 const tCache = new Map();
 async function translate(text, sl, tl) {
   const key = `${sl}>${tl}:${text}`;
@@ -142,7 +149,10 @@ async function runTranslate() {
     if (seq !== tSeq) return; // a newer request superseded this one
     dstBox.value = r.out;
     pinyinEl.textContent = (from === "zh" ? r.srcRom : r.tgtRom) || "";
-    setStatus(r.offline ? "Using Chrome's built-in translator" : "");
+    if (r.offline && !offlineNoted) {
+      offlineNoted = true; // say it once per panel, not on every translation
+      setStatus("Google is busy — using Chrome's built-in translator", false, 4000);
+    } else if (!statusEl.textContent.startsWith("Downloading")) setStatus("");
   } catch (err) {
     if (seq === tSeq) {
       const msg =
