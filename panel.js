@@ -145,12 +145,13 @@ const PUNCT = {
   "(": "（", ")": "）", "<": "《", ">": "》", "\\": "、", "~": "～",
   "[": "【", "]": "】", "^": "……", "_": "——", "$": "￥",
 };
-const PAGE = 6;
+const COLS = 5; // choices per row
 
 const ime = {
   on: true,
   buf: "",
-  page: 0,
+  page: 0,     // highlighted row
+  open: false, // grid expanded (↓), like the Mac keyboard
   sel: 0, // highlighted candidate (index into cands)
   cands: [], // [{text, len}]
   candsFor: null,
@@ -189,6 +190,7 @@ const ime = {
     this.shown = 0;
     this.buf = "";
     this.page = 0;
+    this.open = false;
     this.sel = 0;
     this.cands = [];
     this.candsFor = null;
@@ -198,7 +200,7 @@ const ime = {
   fetchCands(buf) {
     if (this.cache.has(buf)) return this.cache.get(buf);
     const url =
-      "https://inputtools.google.com/request?itc=zh-t-i0-pinyin&num=30&cp=0&cs=1" +
+      "https://inputtools.google.com/request?itc=zh-t-i0-pinyin&num=50&cp=0&cs=1" +
       "&ie=utf-8&oe=utf-8&app=sidetranslate&text=" + encodeURIComponent(buf);
     const p = fetch(url)
       .then((r) => r.json())
@@ -222,6 +224,7 @@ const ime = {
   async update() {
     const buf = this.buf;
     this.page = 0;
+    this.open = false;
     this.sel = 0;
     render();
     if (!buf) return;
@@ -290,30 +293,48 @@ const ime = {
 
 function render() {
   const box = $("ime");
-  box.hidden = !ime.buf;
-  if (!ime.buf) { $("imeCands").textContent = ""; return; }
-  if (ime.candsFor !== ime.buf) return; // keep the old row until new choices arrive
   const list = $("imeCands");
+  box.hidden = !ime.buf;
+  box.classList.toggle("open", ime.open);
+  if (!ime.buf) { list.textContent = ""; return; }
+  if (ime.candsFor !== ime.buf) return; // keep the old row until new choices arrive
   list.textContent = "";
-  const start = ime.page * PAGE;
-  ime.cands.slice(start, start + PAGE).forEach((c, i) => {
-    const b = document.createElement("button");
-    b.className = start + i === ime.sel ? "first" : "";
-    b.innerHTML = `<span class="n">${i + 1}</span>`;
-    b.append(c.text);
-    b.addEventListener("mousedown", (e) => {
-      e.preventDefault(); // keep focus in the textarea
-      ime.pick(start + i);
+  const rows = Math.ceil(ime.cands.length / COLS);
+  const shown = ime.open ? [...Array(rows).keys()] : [ime.page];
+  let selRow;
+  for (const r of shown) {
+    const row = document.createElement("div");
+    row.className = "ime-row" + (r === ime.page ? " cur" : "");
+    ime.cands.slice(r * COLS, r * COLS + COLS).forEach((c, i) => {
+      const idx = r * COLS + i;
+      const b = document.createElement("button");
+      b.className = idx === ime.sel ? "first" : "";
+      b.innerHTML = `<span class="n">${r === ime.page ? i + 1 : ""}</span>`;
+      b.append(c.text);
+      b.addEventListener("mousedown", (e) => {
+        e.preventDefault(); // keep focus in the textarea
+        ime.pick(idx);
+      });
+      row.append(b);
     });
-    list.append(b);
-  });
-  const pages = Math.ceil(ime.cands.length / PAGE);
-  if (pages > 1) {
-    const m = document.createElement("span");
-    m.className = "more";
-    m.textContent = `${ime.page + 1}/${pages}  ↑↓`;
-    list.append(m);
+    if (r === ime.page) selRow = row;
+    list.append(row);
   }
+  if (rows > 1) {
+    const t = document.createElement("button");
+    t.className = "ime-more";
+    t.textContent = ime.open ? "▴" : "▾";
+    t.title = ime.open ? "Fewer (↑)" : "More choices (↓)";
+    t.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      ime.open = !ime.open;
+      if (!ime.open) { ime.page = 0; ime.sel = Math.min(ime.sel, COLS - 1); }
+      render();
+    });
+    box.querySelector(".ime-more")?.remove();
+    box.append(t);
+  } else box.querySelector(".ime-more")?.remove();
+  if (ime.open && selRow) selRow.scrollIntoView({ block: "nearest" });
 }
 
 let shiftAlone = false;
@@ -357,21 +378,32 @@ zh.addEventListener("keydown", (e) => {
   }
 
   // Composing: the IME owns the keyboard.
-  const pages = Math.max(1, Math.ceil(ime.cands.length / PAGE));
-  const select = (i) => {
-    const max = Math.max(0, ime.cands.length - 1);
-    ime.sel = Math.min(Math.max(i, 0), max);
-    ime.page = Math.floor(ime.sel / PAGE);
+  const rows = Math.max(1, Math.ceil(ime.cands.length / COLS));
+  const col = ime.sel % COLS;
+  const goRow = (r) => {
+    ime.page = r;
+    ime.sel = Math.min(r * COLS + col, ime.cands.length - 1);
     render();
+  };
+  const down = () => {
+    if (!ime.open) { ime.open = true; if (rows > 1) goRow(ime.page + 1); else render(); }
+    else if (ime.page < rows - 1) goRow(ime.page + 1);
+  };
+  const up = () => {
+    if (ime.open && ime.page === 0) { ime.open = false; render(); }
+    else if (ime.page > 0) goRow(ime.page - 1);
   };
   if (k === " ") { e.preventDefault(); ime.pick(ime.sel); }
   else if (/^[1-9]$/.test(k)) {
     e.preventDefault();
     const n = +k - 1;
-    if (n < PAGE) ime.pick(ime.page * PAGE + n);
+    if (n < COLS) ime.pick(ime.page * COLS + n);
   }
-  else if (k === "Enter") { e.preventDefault(); ime.commitRaw(); }
-  else if (k === "Escape") { e.preventDefault(); ime.cancel(); }
+  else if (k === "Enter") { e.preventDefault(); ime.open ? ime.pick(ime.sel) : ime.commitRaw(); }
+  else if (k === "Escape") {
+    e.preventDefault();
+    if (ime.open) { ime.open = false; render(); } else ime.cancel();
+  }
   else if (k === "Backspace") {
     e.preventDefault();
     ime.buf = ime.buf.slice(0, -1);
@@ -379,22 +411,16 @@ zh.addEventListener("keydown", (e) => {
     ime.syncComp();
     ime.update();
   }
-  // ← → move the highlight within the current page; ↑ ↓ (and - =) change page.
+  // ← → move within the row; ↓ opens the full grid, ↑ ↓ move between rows.
   else if (k === "ArrowRight" || k === "ArrowLeft") {
     e.preventDefault();
-    const first = ime.page * PAGE;
-    const last = Math.min(first + PAGE, ime.cands.length) - 1;
+    const first = ime.page * COLS;
+    const last = Math.min(first + COLS, ime.cands.length) - 1;
     const next = ime.sel + (k === "ArrowRight" ? 1 : -1);
-    if (next >= first && next <= last) select(next);
+    if (next >= first && next <= last) { ime.sel = next; render(); }
   }
-  else if (k === "=" || k === "PageDown" || k === "ArrowDown") {
-    e.preventDefault();
-    if (ime.page < pages - 1) select((ime.page + 1) * PAGE + (ime.sel % PAGE));
-  }
-  else if (k === "-" || k === "PageUp" || k === "ArrowUp") {
-    e.preventDefault();
-    if (ime.page > 0) select((ime.page - 1) * PAGE + (ime.sel % PAGE));
-  }
+  else if (k === "ArrowDown" || k === "PageDown" || k === "=") { e.preventDefault(); down(); }
+  else if (k === "ArrowUp" || k === "PageUp" || k === "-") { e.preventDefault(); up(); }
   else if (PUNCT[k] || k === "Tab") {
     // Punctuation while composing: commit the top candidate, then the punctuation.
     e.preventDefault();
