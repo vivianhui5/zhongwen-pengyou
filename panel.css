@@ -34,8 +34,8 @@ textarea {
   flex: 1; width: 100%; resize: none; border: 0; outline: 0; background: transparent;
   color: inherit; font: inherit; font-size: 17px; padding: 8px 12px;
 }
-#zh { font-size: 19px; }
-.pinyin { padding: 0 12px; color: var(--muted); font-size: 13px; min-height: 0; }
+#zh { font-size: 30px; line-height: 1.35; }
+.pinyin { padding: 0 12px; color: var(--muted); font-size: 14px; min-height: 0; }
 .pinyin:empty { display: none; }
 .card-foot { display: flex; gap: 6px; justify-content: flex-end; padding: 4px 6px 6px; }
 
@@ -95,7 +95,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .ime-row { display: flex; flex-wrap: wrap; gap: 2px; border-radius: 7px; }
 .ime.open .ime-row.cur { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
 .ime-cands button {
-  border: 0; background: transparent; border-radius: 6px; padding: 2px 6px; font-size: 16px; min-width: 34px;
+  border: 0; background: transparent; border-radius: 6px; padding: 2px 6px; font-size: 21px; min-width: 38px;
 }
 .ime-cands button .n { color: var(--muted); font-size: 11px; margin-right: 3px; display: inline-block; min-width: 6px; }
 .ime-cands button.first { background: var(--accent); color: #fff; }
