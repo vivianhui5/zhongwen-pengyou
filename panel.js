@@ -300,7 +300,7 @@ function layoutRows() {
   const avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2;
   const probe = document.createElement("div");
   probe.className = "ime-row";
-  probe.style.cssText = "position:absolute;visibility:hidden;flex-wrap:nowrap;left:0;top:0";
+  probe.style.cssText = "position:absolute;visibility:hidden;flex-wrap:nowrap;left:0;top:0;width:max-content";
   list.append(probe);
   const widths = ime.cands.map((c) => {
     const b = document.createElement("button");
