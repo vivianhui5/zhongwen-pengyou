@@ -62,7 +62,7 @@ async function chromeTranslate(text, sl, tl) {
         if (!downloading) return;
         m.addEventListener("downloadprogress", (e) =>
           e.loaded >= 1
-            ? setStatus("Offline translator ready")
+            ? setStatus("")
             : setStatus(`Downloading offline translator (one time)… ${Math.round(e.loaded * 100)}%`, false, 0));
       },
     });
@@ -90,7 +90,6 @@ async function perLine(text, tag, fn) {
 // Google first (it also gives pinyin). If Google refuses — e.g. it is limiting
 // requests from your connection — use Chrome's translator for the next 10 minutes.
 let googleBlockedUntil = 0;
-let offlineNoted = false;
 const tCache = new Map();
 async function translate(text, sl, tl) {
   const key = `${sl}>${tl}:${text}`;
@@ -149,10 +148,7 @@ async function runTranslate() {
     if (seq !== tSeq) return; // a newer request superseded this one
     dstBox.value = r.out;
     pinyinEl.textContent = (from === "zh" ? r.srcRom : r.tgtRom) || "";
-    if (r.offline && !offlineNoted) {
-      offlineNoted = true; // say it once per panel, not on every translation
-      setStatus("Google is busy — using Chrome's built-in translator", false, 4000);
-    } else if (!statusEl.textContent.startsWith("Downloading")) setStatus("");
+    if (!statusEl.textContent.startsWith("Downloading")) setStatus("");
   } catch (err) {
     if (seq === tSeq) {
       const msg =
