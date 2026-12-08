@@ -145,12 +145,13 @@ const PUNCT = {
   "(": "（", ")": "）", "<": "《", ">": "》", "\\": "、", "~": "～",
   "[": "【", "]": "】", "^": "……", "_": "——", "$": "￥",
 };
-const COLS = 5; // choices per row
+const MAX_COLS = 9; // at most 9 choices per row; fewer if the panel is narrow
 
 const ime = {
   on: true,
   buf: "",
   page: 0,     // highlighted row
+  rows: [[0, 0]], // [start, end) of each row of choices, packed to the panel width
   open: false, // grid expanded (↓), like the Mac keyboard
   sel: 0, // highlighted candidate (index into cands)
   cands: [], // [{text, len}]
@@ -291,6 +292,44 @@ const ime = {
   },
 };
 
+// Measure each choice and pack as many as fit into each row (max 9).
+function layoutRows() {
+  const box = $("ime");
+  const list = $("imeCands");
+  const cs = getComputedStyle(box);
+  const avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2;
+  const probe = document.createElement("div");
+  probe.className = "ime-row";
+  probe.style.cssText = "position:absolute;visibility:hidden;flex-wrap:nowrap;left:0;top:0";
+  list.append(probe);
+  const widths = ime.cands.map((c) => {
+    const b = document.createElement("button");
+    b.innerHTML = '<span class="n">9</span>';
+    b.append(c.text);
+    probe.append(b);
+    return b;
+  }).map((b) => b.getBoundingClientRect().width);
+  probe.remove();
+  const GAP = 2;
+  const rows = [];
+  for (let start = 0; start < widths.length; ) {
+    let end = start, w = 0;
+    while (end < widths.length && end - start < MAX_COLS) {
+      const next = w + (end > start ? GAP : 0) + widths[end];
+      if (end > start && next > avail) break;
+      w = next;
+      end++;
+    }
+    rows.push([start, end]);
+    start = end;
+  }
+  ime.rows = rows.length ? rows : [[0, 0]];
+  ime.layoutFor = ime.candsFor;
+  ime.layoutWidth = box.clientWidth;
+}
+
+const rowOf = (i) => Math.max(0, ime.rows.findIndex(([a, b]) => i >= a && i < b));
+
 function render() {
   const box = $("ime");
   const list = $("imeCands");
@@ -299,14 +338,18 @@ function render() {
   if (!ime.buf) { list.textContent = ""; return; }
   if (ime.candsFor !== ime.buf) return; // keep the old row until new choices arrive
   list.textContent = "";
-  const rows = Math.ceil(ime.cands.length / COLS);
-  const shown = ime.open ? [...Array(rows).keys()] : [ime.page];
+  if (ime.layoutFor !== ime.candsFor || ime.layoutWidth !== box.clientWidth) {
+    layoutRows();
+    ime.page = rowOf(ime.sel);
+  }
+  const shown = ime.open ? ime.rows.map((_, r) => r) : [ime.page];
   let selRow;
   for (const r of shown) {
+    const [a, z] = ime.rows[r];
     const row = document.createElement("div");
     row.className = "ime-row" + (r === ime.page ? " cur" : "");
-    ime.cands.slice(r * COLS, r * COLS + COLS).forEach((c, i) => {
-      const idx = r * COLS + i;
+    ime.cands.slice(a, z).forEach((c, i) => {
+      const idx = a + i;
       const b = document.createElement("button");
       b.className = idx === ime.sel ? "first" : "";
       b.innerHTML = `<span class="n">${r === ime.page ? i + 1 : ""}</span>`;
@@ -320,7 +363,8 @@ function render() {
     if (r === ime.page) selRow = row;
     list.append(row);
   }
-  if (rows > 1) {
+  box.querySelector(".ime-more")?.remove();
+  if (ime.rows.length > 1) {
     const t = document.createElement("button");
     t.className = "ime-more";
     t.textContent = ime.open ? "▴" : "▾";
@@ -328,14 +372,14 @@ function render() {
     t.addEventListener("mousedown", (e) => {
       e.preventDefault();
       ime.open = !ime.open;
-      if (!ime.open) { ime.page = 0; ime.sel = Math.min(ime.sel, COLS - 1); }
+      if (!ime.open) { ime.page = 0; ime.sel = Math.min(ime.sel, ime.rows[0][1] - 1); }
       render();
     });
-    box.querySelector(".ime-more")?.remove();
     box.append(t);
-  } else box.querySelector(".ime-more")?.remove();
+  }
   if (ime.open && selRow) selRow.scrollIntoView({ block: "nearest" });
 }
+window.addEventListener("resize", () => ime.buf && render());
 
 let shiftAlone = false;
 
@@ -378,18 +422,21 @@ zh.addEventListener("keydown", (e) => {
   }
 
   // Composing: the IME owns the keyboard.
-  const rows = Math.max(1, Math.ceil(ime.cands.length / COLS));
-  const col = ime.sel % COLS;
+  const ready = ime.candsFor === ime.buf && ime.layoutFor === ime.candsFor;
+  const rows = ime.rows.length;
   const goRow = (r) => {
+    const col = ime.sel - ime.rows[ime.page][0];
     ime.page = r;
-    ime.sel = Math.min(r * COLS + col, ime.cands.length - 1);
+    ime.sel = Math.min(ime.rows[r][0] + col, ime.rows[r][1] - 1);
     render();
   };
   const down = () => {
+    if (!ready) return;
     if (!ime.open) { ime.open = true; if (rows > 1) goRow(ime.page + 1); else render(); }
     else if (ime.page < rows - 1) goRow(ime.page + 1);
   };
   const up = () => {
+    if (!ready) return;
     if (ime.open && ime.page === 0) { ime.open = false; render(); }
     else if (ime.page > 0) goRow(ime.page - 1);
   };
@@ -397,7 +444,8 @@ zh.addEventListener("keydown", (e) => {
   else if (/^[1-9]$/.test(k)) {
     e.preventDefault();
     const n = +k - 1;
-    if (n < COLS) ime.pick(ime.page * COLS + n);
+    const [a, z] = ready ? ime.rows[ime.page] : [0, MAX_COLS];
+    if (a + n < z) ime.pick(a + n);
   }
   else if (k === "Enter") { e.preventDefault(); ime.open ? ime.pick(ime.sel) : ime.commitRaw(); }
   else if (k === "Escape") {
@@ -414,10 +462,10 @@ zh.addEventListener("keydown", (e) => {
   // ← → move within the row; ↓ opens the full grid, ↑ ↓ move between rows.
   else if (k === "ArrowRight" || k === "ArrowLeft") {
     e.preventDefault();
-    const first = ime.page * COLS;
-    const last = Math.min(first + COLS, ime.cands.length) - 1;
+    if (!ready) return;
+    const [a, z] = ime.rows[ime.page];
     const next = ime.sel + (k === "ArrowRight" ? 1 : -1);
-    if (next >= first && next <= last) { ime.sel = next; render(); }
+    if (next >= a && next < z) { ime.sel = next; render(); }
   }
   else if (k === "ArrowDown" || k === "PageDown" || k === "=") { e.preventDefault(); down(); }
   else if (k === "ArrowUp" || k === "PageUp" || k === "-") { e.preventDefault(); up(); }

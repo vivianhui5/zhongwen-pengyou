@@ -4,7 +4,7 @@ chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(consol
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
     id: "translate-selection",
-    title: "Translate “%s” (中⇄EN)",
+    title: "Translate “%s” with 中文朋友",
     contexts: ["selection"],
   });
 });

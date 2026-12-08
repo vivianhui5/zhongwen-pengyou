@@ -1,4 +1,4 @@
-# 中英 Side Translate
+# 中文朋友 Zhongwen Pengyou
 
 A Chrome side-panel translator for Chinese (Simplified) ⇄ English.
 
@@ -9,7 +9,7 @@ A Chrome side-panel translator for Chinese (Simplified) ⇄ English.
   Press `Shift` (or click 拼) to type plain letters instead.
 - Pinyin with tone marks under the Chinese text, 🔊 listen, ⧉ copy, ✕ clear.
 - Paste Chinese into the English box (or the other way round) and it moves to the right box.
-- Right-click selected text → "Translate … (中⇄EN)".
+- Right-click selected text → "Translate … with 中文朋友".
 - Shortcut: `Alt+Shift+T` (change it at chrome://extensions/shortcuts).
 
 ## Install
