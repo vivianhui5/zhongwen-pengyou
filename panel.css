@@ -35,7 +35,7 @@ textarea {
   color: inherit; font: inherit; font-size: 17px; padding: 8px 12px;
 }
 #zh { font-size: 30px; line-height: 1.35; }
-.pinyin { padding: 0 12px; color: var(--muted); font-size: 14px; min-height: 0; }
+.pinyin { white-space: pre-line; padding: 0 12px; color: var(--muted); font-size: 14px; min-height: 0; }
 .pinyin:empty { display: none; }
 .card-foot { display: flex; gap: 6px; justify-content: flex-end; padding: 4px 6px 6px; }
 

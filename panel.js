@@ -62,7 +62,23 @@ async function chromeTranslate(text, sl, tl) {
     });
   })().catch((e) => { delete builtIn[key]; throw e; });
   const tr = await builtIn[key];
-  return { out: await tr.translate(text), srcRom: "", tgtRom: "", offline: true };
+  // Chrome's translator mangles multi-line text, so always go line by line.
+  const out = await perLine(text, "chrome" + key, (line) => tr.translate(line));
+  return { out, srcRom: "", tgtRom: "", offline: true };
+}
+
+/* Translate each line on its own (remembering lines already done) so the
+ * translation has exactly the same lines as the original, blank ones too. */
+const lineCache = new Map();
+async function perLine(text, tag, fn) {
+  const lines = await Promise.all(text.split("\n").map((line) => {
+    if (!line.trim()) return line;
+    const k = tag + ":" + line;
+    if (!lineCache.has(k)) lineCache.set(k, fn(line).catch((e) => { lineCache.delete(k); throw e; }));
+    return lineCache.get(k);
+  }));
+  while (lineCache.size > 500) lineCache.delete(lineCache.keys().next().value);
+  return lines.map((l) => String(l).replace(/\n+$/, "")).join("\n");
 }
 
 // Google first (it also gives pinyin). If Google refuses — e.g. it is limiting
@@ -74,7 +90,17 @@ async function translate(text, sl, tl) {
   if (tCache.has(key)) return tCache.get(key);
   let r;
   if (Date.now() > googleBlockedUntil) {
-    try { r = await googleTranslate(text, sl, tl); }
+    try {
+      r = await googleTranslate(text, sl, tl);
+      const body = text.replace(/\n+$/, "");
+      const tail = text.slice(body.length); // keep new lines typed at the end
+      const src = body.split("\n");
+      const got = r.out.replace(/\n+$/, "").split("\n");
+      r.out = got.length === src.length
+        ? src.map((l, i) => (l.trim() ? got[i] : l)).join("\n") + tail
+        // Google merged or split lines: redo line by line so they match up.
+        : await perLine(text, `g${sl}>${tl}`, async (l) => (await googleTranslate(l, sl, tl)).out);
+    }
     catch (e) {
       console.warn("Google Translate failed, switching to Chrome's translator", e);
       googleBlockedUntil = Date.now() + 10 * 60 * 1000;
