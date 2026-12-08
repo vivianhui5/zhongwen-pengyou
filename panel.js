@@ -19,7 +19,7 @@ function setStatus(msg, isErr = false, ms = 2500) {
 /* ----------------------------------------------------------- translation */
 const CJK = /[㐀-鿿豈-﫿]/;
 
-async function translate(text, sl, tl) {
+async function googleTranslate(text, sl, tl) {
   const url =
     "https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&dt=rm" +
     `&sl=${sl}&tl=${tl}`;
@@ -41,11 +41,56 @@ async function translate(text, sl, tl) {
   return { out, srcRom, tgtRom };
 }
 
+/* Backup: Chrome's built-in on-device translator (Chrome 138+). No limits and
+ * works offline after a one-time language download, but gives no pinyin. */
+const builtIn = {};
+async function chromeTranslate(text, sl, tl) {
+  if (!("Translator" in self)) throw new Error("no-builtin");
+  const s = sl.startsWith("zh") ? "zh" : "en";
+  const t = tl.startsWith("zh") ? "zh" : "en";
+  const key = s + ">" + t;
+  builtIn[key] ??= (async () => {
+    const a = await Translator.availability({ sourceLanguage: s, targetLanguage: t });
+    if (a === "unavailable") throw new Error("no-builtin");
+    return Translator.create({
+      sourceLanguage: s,
+      targetLanguage: t,
+      monitor(m) {
+        m.addEventListener("downloadprogress", (e) =>
+          setStatus(`Downloading offline translator… ${Math.round(e.loaded * 100)}%`, false, 0));
+      },
+    });
+  })().catch((e) => { delete builtIn[key]; throw e; });
+  const tr = await builtIn[key];
+  return { out: await tr.translate(text), srcRom: "", tgtRom: "", offline: true };
+}
+
+// Google first (it also gives pinyin). If Google refuses — e.g. it is limiting
+// requests from your connection — use Chrome's translator for the next 10 minutes.
+let googleBlockedUntil = 0;
+const tCache = new Map();
+async function translate(text, sl, tl) {
+  const key = `${sl}>${tl}:${text}`;
+  if (tCache.has(key)) return tCache.get(key);
+  let r;
+  if (Date.now() > googleBlockedUntil) {
+    try { r = await googleTranslate(text, sl, tl); }
+    catch (e) {
+      console.warn("Google Translate failed, switching to Chrome's translator", e);
+      googleBlockedUntil = Date.now() + 10 * 60 * 1000;
+    }
+  }
+  if (!r) r = await chromeTranslate(text, sl, tl);
+  tCache.set(key, r);
+  if (tCache.size > 300) tCache.delete(tCache.keys().next().value);
+  return r;
+}
+
 let source = "zh"; // which box the user last typed in
 let tTimer;
 let tSeq = 0;
 
-function scheduleTranslate(from, delay = 350) {
+function scheduleTranslate(from, delay = 600) {
   source = from;
   clearTimeout(tTimer);
   tTimer = setTimeout(runTranslate, delay);
@@ -71,9 +116,16 @@ async function runTranslate() {
     if (seq !== tSeq) return; // a newer request superseded this one
     dstBox.value = r.out;
     pinyinEl.textContent = (from === "zh" ? r.srcRom : r.tgtRom) || "";
-    setStatus("");
+    setStatus(r.offline ? "Using Chrome's built-in translator" : "");
   } catch (err) {
-    if (seq === tSeq) setStatus("Translation failed — check connection", true, 4000);
+    if (seq === tSeq) {
+      const msg =
+        err.message === "no-builtin" ? "Google Translate is busy — try again in a few minutes"
+        : err.name === "NotAllowedError" ? "Type a key to start Chrome's offline translator"
+        : !navigator.onLine ? "You're offline"
+        : "Translation failed — try again";
+      setStatus(msg, true, 5000);
+    }
     console.error(err);
   }
 }
