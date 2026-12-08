@@ -24,9 +24,9 @@
     </div>
     <div class="pinyin" id="pinyin"></div>
     <div class="card-foot">
-      <button class="icon" data-act="speak" data-for="zh" title="Listen">🔊</button>
-      <button class="icon" data-act="copy" data-for="zh" title="Copy">⧉</button>
-      <button class="icon" data-act="clear" data-for="zh" title="Clear">✕</button>
+      <button class="icon speak" data-act="speak" data-for="zh" title="Listen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.6v4.8c0 .6.5 1.1 1.1 1.1h2.8l4.3 3.5c.6.5 1.4 0 1.4-.7V5.7c0-.7-.8-1.2-1.4-.7L7.9 8.5H5.1C4.5 8.5 4 9 4 9.6z" fill="currentColor"/><path class="wave w1" d="M16.6 9.2a3.8 3.8 0 0 1 0 5.6"/><path class="wave w2" d="M19.2 6.8a7.3 7.3 0 0 1 0 10.4"/></svg></button>
+      <button class="icon copy" data-act="copy" data-for="zh" title="Copy"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ln" d="M15.5 5.6A2.6 2.6 0 0 0 12.9 3.4H7a3.6 3.6 0 0 0-3.6 3.6v5.9a2.6 2.6 0 0 0 2.2 2.6"/><rect x="8.4" y="8.4" width="12.2" height="12.2" rx="3.6" fill="currentColor" fill-opacity=".28" class="ln"/><path class="check ln" d="M7 12.5l3.3 3.3L17.5 8.6"/></svg></button>
+      <button class="icon clear" data-act="clear" data-for="zh" title="Clear"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-40 12 11)"><rect x="3.5" y="7" width="17" height="8.5" rx="2.8" class="ln"/><path d="M6.3 7h4.7v8.5H6.3a2.8 2.8 0 0 1-2.8-2.8V9.8A2.8 2.8 0 0 1 6.3 7z" fill="currentColor"/></g><path class="ln" d="M13.5 20.5h6.5"/><path class="spark" d="M20 3.5v3M18.5 5h3" /></svg></button>
     </div>
   </section>
 
@@ -34,15 +34,15 @@
     <div class="card-head"><span class="label">English</span></div>
     <textarea id="en" lang="en" placeholder="Type English…" spellcheck="true"></textarea>
     <div class="card-foot">
-      <button class="icon" data-act="speak" data-for="en" title="Listen">🔊</button>
-      <button class="icon" data-act="copy" data-for="en" title="Copy">⧉</button>
-      <button class="icon" data-act="clear" data-for="en" title="Clear">✕</button>
+      <button class="icon speak" data-act="speak" data-for="en" title="Listen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.6v4.8c0 .6.5 1.1 1.1 1.1h2.8l4.3 3.5c.6.5 1.4 0 1.4-.7V5.7c0-.7-.8-1.2-1.4-.7L7.9 8.5H5.1C4.5 8.5 4 9 4 9.6z" fill="currentColor"/><path class="wave w1" d="M16.6 9.2a3.8 3.8 0 0 1 0 5.6"/><path class="wave w2" d="M19.2 6.8a7.3 7.3 0 0 1 0 10.4"/></svg></button>
+      <button class="icon copy" data-act="copy" data-for="en" title="Copy"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ln" d="M15.5 5.6A2.6 2.6 0 0 0 12.9 3.4H7a3.6 3.6 0 0 0-3.6 3.6v5.9a2.6 2.6 0 0 0 2.2 2.6"/><rect x="8.4" y="8.4" width="12.2" height="12.2" rx="3.6" fill="currentColor" fill-opacity=".28" class="ln"/><path class="check ln" d="M7 12.5l3.3 3.3L17.5 8.6"/></svg></button>
+      <button class="icon clear" data-act="clear" data-for="en" title="Clear"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-40 12 11)"><rect x="3.5" y="7" width="17" height="8.5" rx="2.8" class="ln"/><path d="M6.3 7h4.7v8.5H6.3a2.8 2.8 0 0 1-2.8-2.8V9.8A2.8 2.8 0 0 1 6.3 7z" fill="currentColor"/></g><path class="ln" d="M13.5 20.5h6.5"/><path class="spark" d="M20 3.5v3M18.5 5h3" /></svg></button>
     </div>
   </section>
 
   <footer class="hint">
     Chinese box: type pinyin → <kbd>Space</kbd> or <kbd>1</kbd>–<kbd>9</kbd> to pick ·
-    <kbd>-</kbd>/<kbd>=</kbd> page · <kbd>Enter</kbd> keeps letters · <kbd>Shift</kbd> toggles 拼/英
+    <kbd>←</kbd><kbd>→</kbd> choose · <kbd>Enter</kbd> keeps letters · <kbd>Shift</kbd> toggles 拼/英
   </footer>
 
   <script src="panel.js"></script>

@@ -36,14 +36,40 @@ textarea {
 #zh { font-size: 19px; }
 .pinyin { padding: 0 12px; color: var(--muted); font-size: 13px; min-height: 0; }
 .pinyin:empty { display: none; }
-.card-foot { display: flex; gap: 2px; justify-content: flex-end; padding: 4px 6px 6px; }
+.card-foot { display: flex; gap: 6px; justify-content: flex-end; padding: 4px 6px 6px; }
 
 button { font: inherit; color: inherit; cursor: pointer; }
 .icon {
-  border: 0; background: transparent; width: 30px; height: 28px; border-radius: 7px;
-  color: var(--muted); font-size: 14px;
+  --tint: #e6f7ef; --ink: #1e9c6a;
+  border: 0; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--tint); color: var(--ink);
+  display: grid; place-items: center; padding: 0;
+  transition: transform .18s cubic-bezier(.3,1.6,.5,1), filter .15s;
 }
-.icon:hover { background: var(--accent-soft); color: var(--accent); }
+.icon.copy  { --tint: #efe9ff; --ink: #7656ee; }
+.icon.clear { --tint: #ffe6ec; --ink: #e0557a; }
+@media (prefers-color-scheme: dark) {
+  .icon       { --tint: #1d3a2f; --ink: #6fdcaa; }
+  .icon.copy  { --tint: #2e2752; --ink: #b4a2ff; }
+  .icon.clear { --tint: #45222c; --ink: #ff94b0; }
+}
+.icon:hover  { transform: translateY(-2px) scale(1.1) rotate(-6deg); filter: saturate(1.2); }
+.icon:active { transform: scale(.88); }
+.icon svg { width: 18px; height: 18px; overflow: visible; }
+.icon .ln, .icon .wave, .icon .spark {
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+.icon .ln[fill] { fill: currentColor; }
+.icon .spark { stroke-width: 1.6; opacity: .8; }
+/* copy → checkmark for a moment */
+.icon .check { opacity: 0; }
+.icon.copy.done .check { opacity: 1; }
+.icon.copy.done rect, .icon.copy.done path:first-child { opacity: 0; }
+/* speaker waves wiggle while talking */
+.icon.speak.talking .wave { animation: wave .9s ease-in-out infinite; }
+.icon.speak.talking .w2 { animation-delay: .15s; }
+@keyframes wave { 50% { opacity: .25; } }
+
 .pill {
   border: 1px solid var(--line); background: var(--accent-soft); color: var(--accent);
   border-radius: 999px; padding: 1px 10px; font-size: 12px; font-weight: 600;

@@ -103,7 +103,8 @@ document.querySelectorAll("[data-act]").forEach((btn) => {
     if (act === "copy") {
       if (!box.value) return;
       await navigator.clipboard.writeText(box.value);
-      setStatus("Copied");
+      btn.classList.add("done");
+      setTimeout(() => btn.classList.remove("done"), 1200);
     } else if (act === "clear") {
       zh.value = en.value = pinyinEl.textContent = "";
       ime.reset();
@@ -113,6 +114,9 @@ document.querySelectorAll("[data-act]").forEach((btn) => {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(box.value);
       u.lang = box === zh ? "zh-CN" : "en-US";
+      document.querySelectorAll(".icon.speak").forEach((b) => b.classList.remove("talking"));
+      btn.classList.add("talking");
+      u.onend = u.onerror = () => btn.classList.remove("talking");
       speechSynthesis.speak(u);
     }
   });
@@ -144,6 +148,7 @@ const ime = {
   on: true,
   buf: "",
   page: 0,
+  sel: 0, // highlighted candidate (index into cands)
   cands: [], // [{text, len}]
   candsFor: null,
   cache: new Map(),
@@ -153,6 +158,7 @@ const ime = {
   reset() {
     this.buf = "";
     this.page = 0;
+    this.sel = 0;
     this.cands = [];
     this.candsFor = null;
     render();
@@ -185,6 +191,7 @@ const ime = {
   async update() {
     const buf = this.buf;
     this.page = 0;
+    this.sel = 0;
     render();
     if (!buf) return;
     try {
@@ -243,7 +250,7 @@ function render() {
   const start = ime.page * PAGE;
   ime.cands.slice(start, start + PAGE).forEach((c, i) => {
     const b = document.createElement("button");
-    b.className = i === 0 ? "first" : "";
+    b.className = start + i === ime.sel ? "first" : "";
     b.innerHTML = `<span class="n">${i + 1}</span>`;
     b.append(c.text);
     b.addEventListener("mousedown", (e) => {
@@ -256,7 +263,7 @@ function render() {
   if (pages > 1) {
     const m = document.createElement("span");
     m.className = "more";
-    m.textContent = `${ime.page + 1}/${pages}  −/=`;
+    m.textContent = `${ime.page + 1}/${pages}  ←→`;
     list.append(m);
   }
 }
@@ -299,7 +306,13 @@ zh.addEventListener("keydown", (e) => {
 
   // Composing: the IME owns the keyboard.
   const pages = Math.max(1, Math.ceil(ime.cands.length / PAGE));
-  if (k === " ") { e.preventDefault(); ime.pick(ime.page * PAGE); }
+  const select = (i) => {
+    const max = Math.max(0, ime.cands.length - 1);
+    ime.sel = Math.min(Math.max(i, 0), max);
+    ime.page = Math.floor(ime.sel / PAGE);
+    render();
+  };
+  if (k === " ") { e.preventDefault(); ime.pick(ime.sel); }
   else if (/^[1-9]$/.test(k)) {
     e.preventDefault();
     const n = +k - 1;
@@ -308,18 +321,21 @@ zh.addEventListener("keydown", (e) => {
   else if (k === "Enter") { e.preventDefault(); ime.commitRaw(); }
   else if (k === "Escape") { e.preventDefault(); ime.reset(); }
   else if (k === "Backspace") { e.preventDefault(); ime.buf = ime.buf.slice(0, -1); ime.update(); }
-  else if (k === "=" || k === "PageDown" || k === "ArrowDown" || k === "ArrowRight") {
+  // ← → move one suggestion at a time; ↑ ↓ and - = jump a page.
+  else if (k === "ArrowRight") { e.preventDefault(); select(ime.sel + 1); }
+  else if (k === "ArrowLeft") { e.preventDefault(); select(ime.sel - 1); }
+  else if (k === "=" || k === "PageDown" || k === "ArrowDown") {
     e.preventDefault();
-    if (ime.page < pages - 1) { ime.page++; render(); }
+    if (ime.page < pages - 1) select((ime.page + 1) * PAGE);
   }
-  else if (k === "-" || k === "PageUp" || k === "ArrowUp" || k === "ArrowLeft") {
+  else if (k === "-" || k === "PageUp" || k === "ArrowUp") {
     e.preventDefault();
-    if (ime.page > 0) { ime.page--; render(); }
+    if (ime.page > 0) select((ime.page - 1) * PAGE);
   }
   else if (PUNCT[k] || k === "Tab") {
     // Punctuation while composing: commit the top candidate, then the punctuation.
     e.preventDefault();
-    ime.pick(ime.page * PAGE).then(() => PUNCT[k] && insertAtCaret(zh, PUNCT[k]));
+    ime.pick(ime.sel).then(() => PUNCT[k] && insertAtCaret(zh, PUNCT[k]));
   }
   else if (k.length === 1) { e.preventDefault(); } // swallow stray keys
 });

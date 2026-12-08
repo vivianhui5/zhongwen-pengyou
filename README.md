@@ -4,8 +4,8 @@ A Chrome side-panel translator for Chinese (Simplified) ⇄ English.
 
 - Two boxes: type or paste into either one and the other one fills in.
 - **Built-in pinyin keyboard** in the 中文 box. Leave your Mac keyboard on English (ABC):
-  type pinyin, then press `Space` (first match) or `1`–`9` to pick. `-`/`=` page,
-  `Enter` keeps the letters, `Esc` cancels, punctuation becomes full-width (，。？！).
+  type pinyin, then press `Space` (first match) or `1`–`9` to pick. 
+  `←`/`→` move through suggestions, `↑`/`↓` jump a page, `Enter` keeps the letters, `Esc` cancels, punctuation becomes full-width (，。？！).
   Press `Shift` (or click 拼) to type plain letters instead.
 - Pinyin with tone marks under the Chinese text, 🔊 listen, ⧉ copy, ✕ clear.
 - Paste Chinese into the English box (or the other way round) and it moves to the right box.
