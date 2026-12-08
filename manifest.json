@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "中文朋友 Zhongwen Pengyou",
+  "name": "中文朋友",
   "version": "1.0.0",
   "description": "Simple Chinese (Simplified) ⇄ English translator in the side panel, with a built-in pinyin keyboard.",
   "permissions": ["sidePanel", "storage", "contextMenus"],

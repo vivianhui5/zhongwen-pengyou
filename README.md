@@ -1,4 +1,4 @@
-# 中文朋友 Zhongwen Pengyou
+# 中文朋友
 
 A Chrome side-panel translator for Chinese (Simplified) ⇄ English.
 
