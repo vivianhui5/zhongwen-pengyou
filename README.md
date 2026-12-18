@@ -1,15 +1,10 @@
 
 A Chrome side-panel translator for Chinese (Simplified) ⇄ English.
 
-- Two boxes: type or paste into either one and the other one fills in.
-- **Built-in pinyin keyboard** in the 中文 box. Leave your Mac keyboard on English (ABC):
-  type pinyin, then press `Space` (first match) or `1`–`9` to pick. 
-  `←`/`→` move the highlight, `↓` opens a grid of all the choices (arrows move around it, `↑` from the top row or `Esc` closes it), `Enter` keeps the letters, `Esc` cancels, punctuation becomes full-width (，。？！).
-  Press `Shift` (or click 拼) to type plain letters instead.
-- Pinyin with tone marks under the Chinese text, 🔊 listen, ⧉ copy, ✕ clear.
-- Paste Chinese into the English box (or the other way round) and it moves to the right box.
-- Right-click selected text → "Translate … with 中文朋友".
-- Shortcut: `Alt+Shift+T` (change it at chrome://extensions/shortcuts).
+- No more switching tabs to access Google Translate.
+- No more switching keyboards :) The Chinese input box automatically switches to Pinyin.
+
+<img width="843" height="889" alt="image" src="https://github.com/user-attachments/assets/29b3e89b-0c11-4e0d-8800-b6564f5c0885" />
 
 ## Install
 1. Open `chrome://extensions` and turn on **Developer mode**.
