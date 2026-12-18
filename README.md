@@ -1,4 +1,3 @@
-# 中文朋友
 
 A Chrome side-panel translator for Chinese (Simplified) ⇄ English.
 
